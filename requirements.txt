@@ -2,7 +2,7 @@ django
 djangorestframework
 psycopg2-binary
 django-cors-headers
-djangorestframerwork-simplejwt
+djangorestframework-simplejwt
 django-environ
 django-allauth
 django-filter

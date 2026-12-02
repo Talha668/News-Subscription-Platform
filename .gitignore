@@ -82,3 +82,5 @@ Desktop.ini
 tree.txt
 .env
 celerybeat-schedule
+staticfiles
+logs

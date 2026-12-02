@@ -23,10 +23,6 @@ from datetime import timedelta
 
 
 
-
-
-
-
 class PlanListView(generics.ListAPIView):
     queryset = Plan.objects.filter(is_active=True)
     serializer_class = PlanSerializer

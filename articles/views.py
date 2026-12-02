@@ -1,3 +1,4 @@
+# articles views.py
 from rest_framework import viewsets, status, filters
 from rest_framework.decorators import action, permission_classes, api_view
 from rest_framework.response import Response
@@ -10,8 +11,6 @@ from .serializers import (
     TagSerializer, ReadingListSerializer, BookmarkSerializer
 )
 from .utils import can_access_article, track_article_view, get_user_tier
-
-
 
 
 

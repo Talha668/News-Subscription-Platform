@@ -4,9 +4,6 @@ from subscriptions.models import Subscription
 
 
 
-
-
-
 User = get_user_model()
 
 

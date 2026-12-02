@@ -1,3 +1,4 @@
+# articles tasks.py
 import requests
 import feedparser
 from celery import shared_task
@@ -7,11 +8,6 @@ from django.core.cache import cache
 from django.utils.text import slugify
 from .models import Article, Category, Author
 from django.contrib.auth import get_user_model
-
-
-
-
-
 
 
 

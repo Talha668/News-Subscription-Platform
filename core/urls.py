@@ -14,9 +14,6 @@ from django.views.generic import TemplateView
 
 
 
-
-
-
 User = get_schema_view
 
 
