@@ -7,8 +7,6 @@ from .models import ArticleView
 
 
 
-
-
 def get_user_active_subscription(user):
     """Get user's active subscription or return none"""
     if not user.is_authenticated:

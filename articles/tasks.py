@@ -1,4 +1,3 @@
-# articles tasks.py
 import requests
 import feedparser
 from celery import shared_task
