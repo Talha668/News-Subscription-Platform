@@ -6,9 +6,6 @@ from . import views
 
 
 
-
-
-
 router = DefaultRouter()
 router.register(r'articles', ArticleViewSet, basename='article')
 router.register(r'categories', CategoryViewSet, basename='category')
