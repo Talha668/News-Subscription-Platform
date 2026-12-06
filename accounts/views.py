@@ -1,4 +1,3 @@
-# accounts views.py
 from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -35,7 +34,7 @@ class LoginView(APIView):
         serializer = LoginSerializer(data=request.data)
         if serializer.is_valid():
             user = authenticate(
-                email=serializer.validated_data['email'],
+                username=serializer.validated_data['email'],
                 password=serializer.validated_data['password']
             )
             if user:

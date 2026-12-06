@@ -12,7 +12,7 @@ class User(AbstractUser):
     email = models.EmailField(unique=True)
     stripe_customer_id = models.CharField(max_length=225, blank=True, null=True)
     is_email_verified =models.BooleanField(default=False)
-    email_verifiacation_tiken = models.CharField(max_length=225, blank=True)
+    email_verification_token = models.CharField(max_length=225, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
