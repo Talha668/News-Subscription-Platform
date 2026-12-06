@@ -47,7 +47,8 @@ class LoginSerializer(serializers.Serializer):
     password = serializers.CharField()
 
     def validate(self, data):
-        user = authenticate(**data)
+        user = authenticate(username=data.get('email'), password=data.get('password'))
         if user and user.is_active:
-            return user
+            data['user'] = user
+            return data
         return serializers.ValidationError('Invalid credentials')    
