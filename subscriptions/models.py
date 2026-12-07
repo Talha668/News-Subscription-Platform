@@ -3,7 +3,6 @@ from django.contrib.auth import get_user_model
 from django.utils import timezone
 
 
-
 User = get_user_model()
 
 
@@ -63,7 +62,7 @@ class Subscription(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
     articles_viewed_this_month = models.IntegerField(default=0)
     last_reset_date = models.DateField(default=timezone.now)
-    expiration_reminder_sent = models.BooleanField(default=True)
+    expiration_reminder_sent = models.BooleanField(default=False)
 
     def __str__(self):
         return f"{self.user.email} - {self.plan.name if self.plan else 'No Plan'}"

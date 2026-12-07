@@ -11,6 +11,7 @@ from django.db.models import Sum
 from django.utils import timezone
 from datetime import timedelta
 from django.views.generic import TemplateView
+from articles.views import ArticleDetailView, contact_api 
 
 
 
@@ -84,9 +85,11 @@ urlpatterns = [
     
     # API endpoints
     path('api/accounts/', include('accounts.urls')),
+    path('api/auth/', include('accounts.url')),
     path('api/subscriptions/', include('subscriptions.urls')),
     path('api/webhooks/', include('webhooks.urls')),
     path('api/articles/', include('articles.urls')),
+    path('api/contact/', contact_api, name='contact-api'),
 
     # Swagger documentation
     path('swagger/', schema_view.with_ui('swagger', cache_timeout=0), name='schema-swagger-ui'),
@@ -98,7 +101,8 @@ urlpatterns = [
     # Templates
     path('', TemplateView.as_view(template_name='home.html'), name='home'),
     path('articles/', TemplateView.as_view(template_name='articles/article_list.html'), name='article_list'),
-    path('articles/<slug:slug>/', TemplateView.as_view(template_name='articles/article_detail.html'), name='article_detail'),
+    # Article detail now passes the real article into the template context
+    path('articles/<slug:slug>/', ArticleDetailView.as_view(), name='article_detail'),
     path('pricing/', TemplateView.as_view(template_name='pricing.html'), name='pricing'),
     path('dashboard/', TemplateView.as_view(template_name='account/dashboard.html'), name='dashboard'),
     path('subscription/', TemplateView.as_view(template_name='account/subscription.html'), name='subscription'),
