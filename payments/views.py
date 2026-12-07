@@ -1,10 +1,9 @@
 import json
 import hmac
 import hashlib
+from decimal import Decimal
 from django.conf import settings
 from django.utils import timezone
-from django.views.decorators.csrf import csrf_exempt
-from django.views.decorators.http import require_POST
 from django.http import HttpResponse, JsonResponse
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -17,7 +16,6 @@ from .serializers import (
     CreateCheckoutResponseSerializer, PaymentTransactionSerializer
 )
 from .lemon_squeezy import lemon_api
-
 
 
 
@@ -162,9 +160,7 @@ class CancelSubscriptionView(APIView):
             )
         
         # Update local record
-        subscription.status = 'cancelled'
         subscription.cancel_at_period_end = True
-        subscription.cancelled_at = timezone.now()
         subscription.save()
         
         return Response({
@@ -262,6 +258,9 @@ class SubscriptionWebhookView(APIView):
             return False
         
         secret = settings.LEMON_SQUEEZY_WEBHOOK_SECRET
+        if not secret:
+            return False
+    
         expected_signature = hmac.new(
             secret.encode('utf-8'),
             request.body,
@@ -269,7 +268,31 @@ class SubscriptionWebhookView(APIView):
         ).hexdigest()
         
         return hmac.compare_digest(signature, expected_signature)
-    
+
+    def get_user(self, payload, attributes):
+        """Resolve the user: prefer custom_data.user_id (set at checkout)
+        fall back to the checkout email"""
+        from django.contrib.auth import get_user_model
+        User = get_user_model()
+
+        # Custom data is passed custom[user_id] on the checkout object
+        custom = payload.get('meta', {}).get('custom_data') or {}
+        user_id = custom.get('user_id')
+        if user_id:
+            user = User.objects.filter(id=user_id).first()
+            if user:
+                return user
+
+        customer_email = attributes.get('customer_email')
+        if not customer_email:
+            return None
+
+        user, _ = User.objects.get_or_create(
+            email=customer_email,
+            defaults={'username': customer_email}
+        )
+        return user
+         
     def post(self, request):
         # Verify signature
         if not self.verify_signature(request):
@@ -284,35 +307,27 @@ class SubscriptionWebhookView(APIView):
         event_data = payload.get('data', {})
         attributes = event_data.get('attributes', {})
         
-        customer_email = attributes.get('customer_email')
         variant_id = attributes.get('variant_id')
         subscription_id = str(event_data.get('id')) if event_data.get('id') else None
         order_id = attributes.get('order_id')
         amount = attributes.get('total')
         currency = attributes.get('currency', 'USD')
-        
-        # Get the user
-        from django.contrib.auth import get_user_model
-        User = get_user_model()
-        user = None
-        if customer_email:
-            user, _ = User.objects.get_or_create(
-                email=customer_email,
-                defaults={'username': customer_email}
-            )
+        user = self.get_user(payload, attributes)
         
         # Process based on event type
         if event_name in ['order_created', 'subscription_created']:
             # Create payment transaction record
             if user and order_id and amount:
-                PaymentTransaction.objects.create(
-                    user=user,
-                    subscription_id=subscription_id,
-                    lemon_squeezy_order_id=order_id,
-                    amount=float(amount),
-                    currency=currency,
-                    status='paid',
-                    payment_data=attributes
+                PaymentTransaction.objects.get_or_create(
+                    lemon_squeezy_order_id=str(order_id),
+                    defaults={
+                        'user': user,
+                        'subscription_id': subscription_id or '',
+                        'amount': (Decimal(str(amount)) / Decimal('100')),
+                        'currency': currency,
+                        'status': 'paid',
+                        'payment_data': attributes
+                    }    
                 )
             
             # Create or update subscription
@@ -322,8 +337,11 @@ class SubscriptionWebhookView(APIView):
                 except Plan.DoesNotExist:
                     return HttpResponse("OK", status=200)
                 
-                current_period_start = attributes.get('renews_at') or attributes.get('current_period_start')
-                current_period_end = attributes.get('ends_at') or attributes.get('current_period_end')
+                current_period_start = attributes.get('current_period_start') or timezone.now()
+                current_period_end = attributes.get('current_period_end') or attributes.get('renews_at')
+
+                if not current_period_end:
+                    return HttpResponse("OK", status=200)
                 
                 Subscription.objects.update_or_create(
                     lemon_squeezy_subscription_id=subscription_id,
@@ -331,7 +349,7 @@ class SubscriptionWebhookView(APIView):
                         'user': user,
                         'plan': plan,
                         'status': 'active',
-                        'current_period_start': current_period_start or timezone.now(),
+                        'current_period_start': current_period_start,
                         'current_period_end': current_period_end,
                         'cancel_at_period_end': attributes.get('cancels_at') is not None,
                     }
@@ -341,15 +359,29 @@ class SubscriptionWebhookView(APIView):
             if subscription_id and variant_id:
                 try:
                     plan = Plan.objects.get(lemon_squeezy_variant_id=variant_id)
-                    Subscription.objects.filter(
-                        lemon_squeezy_subscription_id=subscription_id
-                    ).update(
-                        plan=plan,
-                        status='active',
-                        cancel_at_period_end=attributes.get('cancels_at') is not None,
-                    )
                 except Plan.DoesNotExist:
-                    pass
+                    plan = None
+
+                defaults = {
+                    'cancel_at_period_end': attributes.get('cancels_at') is not None,
+                }
+                if plan:
+                    defaults['plan'] = plan
+                    # Map the real lemon squeezy status
+                ls_status = attributes.get('status')
+                if ls_status in dict(Subscription.STATUS_CHOICES):
+                    defaults['status'] = ls_status
+
+                period_start = attributes.get('current_period_start')
+                period_end = attributes.get('current_period_end') or attributes.get('renews_at')
+                if period_start:
+                    defaults['current_period_start'] = period_start
+                if period_end:
+                    defaults['cancel_period_end'] = period_end
+
+                Subscription.objects.filter(
+                    lemon_squeezy_subscription_id=subscription_id
+                ).update(**defaults)         
         
         elif event_name == 'subscription_cancelled':
             if subscription_id:
@@ -367,13 +399,16 @@ class SubscriptionWebhookView(APIView):
                     lemon_squeezy_subscription_id=subscription_id
                 ).update(status='expired')
         
+        elif event_name == 'subscription_paused':
+            if subscription_id:
+                Subscription.objects.filter(
+                    lemon_squeezy_subscription_id=subscription_id
+                ).update(status='paused')
+        
+        elif event_name == 'subscription_resumed':
+            if subscription_id:
+                Subscription.objects.filter(
+                    lemon_squeezy_subscription_id=subscription_id
+                ).update(status='active')
+        
         return HttpResponse("OK", status=200)
-
-
-# Simple webhook for backward compatibility 
-@csrf_exempt
-@require_POST
-def lemon_squeezy_webhook(request):
-    """Legacy webhook view - redirects to DRF version"""
-    view = SubscriptionWebhookView.as_view()
-    return view(request)
