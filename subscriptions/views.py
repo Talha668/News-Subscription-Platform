@@ -12,11 +12,9 @@ from rest_framework.permissions import IsAuthenticated, AllowAny
 from payments.models import PaymentTransaction
 from django.views.decorators.http import require_http_methods
 from django.contrib.admin.views.decorators import staff_member_required
-from django.db.models import Count
+from django.db.models import Count, Sum
 from django.utils import timezone
 from datetime import timedelta
-
-
 
 
 
@@ -35,7 +33,7 @@ def pricing(request):
     user_subscription = None
     if request.user.is_authenticated:
         try:
-            user_subscription = Subscription.objects.get(request=request.user, status='active')
+            user_subscription = Subscription.objects.get(user=request.user, status='active')
         except Subscription.DoesNotExist:
             pass
 
@@ -157,11 +155,14 @@ def subscription_history(request):
 @require_http_methods(['GET'])
 def plans_api(reqeust):
     """API endpoints to get plans"""
-    plans = Plan.objects.filter(is_active=True).values('id', 'name', 'price', 'interval', 'features', 'subscription')
+    plans = Plan.objects.filter(is_active=True).values(
+        'id', 'name', 'description', 'price', 'interval', 
+        'features', 'tier', 'free_articles_per_month'
+    )
     return JsonResponse({'plans': list(plans)}, safe=False)
 
 
-login_required
+@login_required
 @require_http_methods(['GET'])
 def user_subscription_api(request):
     """API to get user's current subscription"""
@@ -194,7 +195,7 @@ def admin_subscription_stats(request):
     revenue_by_plan = Subscription.objects.filter(
         status='active'
     ).values('plan__name').annotate(
-        total=sum('plan__price')
+        total=Sum('plan__price')
     )
 
     # Subscription by plab
