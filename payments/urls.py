@@ -7,7 +7,6 @@ from .views import (
     UpdateSubscriptionView,
     UserTransactionsView,
     SubscriptionWebhookView,
-    lemon_squeezy_webhook
 )
 
 
@@ -26,5 +25,4 @@ urlpatterns = [
 
     # Webhook endpoints (for lemon squeezy)
     path('webhook/', SubscriptionWebhookView.as_view(), name='subscription-webhook'),
-    path('webhook-legacy/', lemon_squeezy_webhook, name='lemon-squeezy-webhook')
 ]
