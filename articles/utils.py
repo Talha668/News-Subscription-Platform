@@ -1,26 +1,25 @@
 from datetime import date
 from django.utils import timezone
 from subscriptions.models import Subscription
-from .models import ArticleView
+from .models import ArticleView, Article
 
 
 
+
+FREE_ARTICLES_PER_MONTH_DEFAULT = 3
 
 
 def get_user_active_subscription(user):
     """Get user's active subscription or return none"""
     if not user.is_authenticated:
         return None
-    
-    try:
-        subscription = Subscription.objects.filter(
-            user=user,
-            status='active',
-            current_period_end___gt=timezone.now()
-        ).select_related('plan').first()
-        return subscription
-    except Subscription.DoesNotExist:
-        return None
+
+    # Every tier check
+    return Subscription.objects.filter(
+        user=user,
+        status='active',
+        current_period_end___gt=timezone.now()
+    ).select_related('plan').first()
     
 
 def get_user_tier(user):
