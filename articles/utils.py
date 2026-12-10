@@ -1,4 +1,5 @@
 from datetime import date
+from django.db.models import F
 from django.utils import timezone
 from subscriptions.models import Subscription
 from .models import ArticleView, Article
@@ -37,20 +38,31 @@ def get_remaining_free_articles(user):
     
     subscription = get_user_active_subscription(user)
 
-    if not subscription:
-        # User has no subscription at all
-        return 0
-    
     # Check if we need to reset the monthly counter
-    today = date.today()
-    if subscription.last_reset_date !=today:
-        subscription.articles_viewed_this_month = 0
-        subscription.last_reset_date = today
-        subscription.save()
+    today = timezone.localdate()
 
-    free_limit = subscription.plan.free_articles_per_month if subscription.plan else 5
-    remaining = free_limit - subscription.articles_viewed_this_month
-    return max(0, remaining)
+    if subscription:
+        free_limit = subscription.plan.free_articles_per_month if subscription.plan \
+            else FREE_ARTICLES_PER_MONTH_DEFAULT
+
+        # Reset the monthly counter - compare month+year not the exact day
+        if (subscription.last_reset_date.year != today.year
+                or subscription.last_reset_date.month != today.month):
+            subscription.articles_viewed_this_month = 0
+            subscription.last_reset_date = today
+            subscription.save(update_fields=['articles_viewed_this_month', 'last_reset_date'])
+
+        return max(0, free_limit - subscription.articles_viewed_this_month)
+
+    # Premium articles viewed directly
+    month_start = today.replace(day=1)
+    viewed_this_month = ArticleView.objects.filter(
+        user=user,
+        article__required_tier='premium',
+        viewed_at__gte=month_start,
+    ).count()
+
+    return max(0, FREE_ARTICLES_PER_MONTH_DEFAULT - viewed_this_month) 
 
 
 def can_access_article(user, article):
@@ -91,8 +103,6 @@ def can_access_article(user, article):
 
 def track_article_view(user, article, request):
     """Track when a user views an article for analytics and free tier counting"""
-    from .models import ArticleView
-
     # Record the view
     ArticleView.objects.create(
         user=user if user.is_authenticated else None,
@@ -101,13 +111,14 @@ def track_article_view(user, article, request):
         user_agent=request.META.get('HTTP_USER_AGENT', '')[:500]
     )
 
-    # Increment article view count
-    article.view_count += 1
-    article.save()
+    # Increment article view count automatically
+    Article.objects.filter(pk=article.pk).update(
+        view_count=F('view_count') + 1
+    )
 
     # If user is on free tier and viewed a premium articele , count it toward monthly limit
     if user.is_authenticated and article.required_tier == 'premium':
         subscription = get_user_active_subscription(user)
         if subscription and subscription.plan and subscription.plan.tier == 'free':
             subscription.articles_viewed_this_month += 1
-            subscription.save()
+            subscription.save(update_fields=['articles_viewed_this_month'])
