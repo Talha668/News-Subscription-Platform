@@ -1,6 +1,11 @@
 import requests
 from django.conf import settings
 
+
+
+
+
+
 class LemonSqueezyAPI:
     BASE_URL = "https://api.lemonsqueezy.com/v1"
     
