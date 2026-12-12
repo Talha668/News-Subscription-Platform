@@ -3,7 +3,8 @@ from django.urls import path, include
 from drf_yasg.views import get_schema_view
 from drf_yasg import openapi
 from rest_framework import permissions
-from django.shortcuts import redirect, render
+from django.shortcuts import render
+from django.contrib.auth import get_user_model
 from drf_yasg import openapi
 from django.contrib.admin.views.decorators import staff_member_required
 from subscriptions.models import Subscription
@@ -15,7 +16,7 @@ from articles.views import ArticleDetailView, contact_api
 
 
 
-User = get_schema_view
+User = get_user_model
 
 
 schema_view = get_schema_view(
@@ -89,6 +90,8 @@ urlpatterns = [
     path('api/subscriptions/', include('subscriptions.urls')),
     path('api/webhooks/', include('webhooks.urls')),
     path('api/articles/', include('articles.urls')),
+    # Pay API 
+    path('api/apyment/', include('payments.urls')),
     path('api/contact/', contact_api, name='contact-api'),
 
     # Swagger documentation

@@ -17,6 +17,7 @@ environ.Env.read_env(os.path.join(BASE_DIR, '.env'))
 SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY')
 
 # SECURITY WARNING: don't run with debug turned on in production!
+# Parse as a real boolean - "False" as a string is truthy.
 DEBUG = os.environ.get('DJANGO_DEBUG', 'False').lower() in ('1', 'true', 'yes')
 
 ALLOWED_HOSTS = os.environ.get('DJANGO_ALLOWED_HOSTS', '').split(',')
@@ -34,7 +35,7 @@ INSTALLED_APPS = [
     # Third part apps
     'rest_framework',
     'rest_framework_simplejwt',
-    'rest_framework_simplejwt.token_blacklist',
+    'rest_framework_simplejwt.token_blacklist',  # required for BLACKLIST_AFTER_ROTATION / LogoutView
     'corsheaders',
     'django_filters',
     'drf_yasg',
@@ -62,7 +63,7 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
-ROOT_URLCONF = 'config.urls'
+ROOT_URLCONF = 'core.urls'
 
 TEMPLATES = [
     {
@@ -80,7 +81,7 @@ TEMPLATES = [
     },
 ]
 
-WSGI_APPLICATION = 'config.wsgi.application'
+WSGI_APPLICATION = 'core.wsgi.application'
 
 
 # Database
@@ -121,7 +122,7 @@ AUTH_USER_MODEL = 'accounts.User'
 
 # Login views used by @login_required and allauth
 LOGIN_URL = '/login/'
-LOGIN_REDIRECT_URL ='/' 
+LOGIN_REDIRECT_URL = '/'
 LOGOUT_REDIRECT_URL = '/'
 
 # Internationalization
@@ -140,7 +141,7 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.0/howto/static-files/
 
 STATIC_URL = 'static/'
-STATIC_ROOT = BASE_DIR/ 'staticfiles'
+STATIC_ROOT = BASE_DIR / 'staticfiles'
 STATICFILES_DIRS = [BASE_DIR / 'static']
 
 # Media files
@@ -148,7 +149,7 @@ MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
 # default primary key field type
-DEAFULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 # REST Framework
 REST_FRAMEWORK = {
@@ -168,8 +169,12 @@ REST_FRAMEWORK = {
         'rest_framework.throttling.UserRateThrottle',
     ],
     'DEFAULT_THROTTLE_RATES': {
-        'anon': '100/day',
-        'user': '1000/day',
+        # 100/day choked a real frontend on public pages - relaxed
+        'anon': '1000/day',
+        'user': '10000/day',
+        # Scoped rates (ScopedRateThrottle on specific views)
+        'auth': '60/hour',       # register / login / logout / verify-email
+        'checkout': '20/hour',   # payment checkout creation
     }
 }
 
@@ -180,22 +185,30 @@ SIMPLE_JWT = {
     'REFRESH_TOKEN_LIFETIME': timedelta(days=1),
     'ROTATE_REFRESH_TOKENS': True,
     'BLACKLIST_AFTER_ROTATION': True,
-    'AUTH_HEADER_TYPES':('Bearer',),
+    'AUTH_HEADER_TYPES': ('Bearer',),
 }
 
-# CORS Settings
+# CORS Settings - origins of the separate frontend SPA.
+# Set FRONTEND_ORIGINS in .env, comma-separated, e.g.
+# FRONTEND_ORIGINS=http://localhost:5173,https://app.yoursite.com
 CORS_ALLOWED_ORIGINS = [
-    "http://localhost:3000",
-    "http://127.0.0.1:3000",
+    origin.strip() for origin in os.environ.get(
+        'FRONTEND_ORIGINS',
+        'http://localhost:3000,http://127.0.0.1:3000,'
+        'http://localhost:5173,http://127.0.0.1:5173'
+    ).split(',') if origin.strip()
 ]
 
+# URL of the separate frontend SPA - used in verification emails etc.
+FRONTEND_URL = os.environ.get('FRONTEND_URL', 'http://localhost:8000')
+
 # Lemon squeezy Settings
-LEMON_SQUEEZY_STORE_ID = os.environ.get('LEMON_SQUEEZY_STORE_ID', '') 
+LEMON_SQUEEZY_STORE_ID = os.environ.get('LEMON_SQUEEZY_STORE_ID', '')
 LEMON_SQUEEZY_API_KEY = os.environ.get('LEMON_SQUEEZY_API_KEY', '')
 LEMON_SQUEEZY_WEBHOOK_SECRET = os.environ.get('LEMON_SQUEEZY_WEBHOOK_SECRET', '')
 LEMON_SQUEEZY_SIGNING_SECRET = os.environ.get('LEMON_SQUEEZY_SIGNING_SECRET', '')
 NGROK_URL = os.environ.get('NGROK_URL', 'http://localhost:8000')
-NEWS_API_KEY = os.environ.get('NEWS_API_KEY')    
+NEWS_API_KEY = os.environ.get('NEWS_API_KEY')
 
 # Celery Configuration
 CELERY_BROKER_URL = env('REDIS_URL', default='')
