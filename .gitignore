@@ -1,86 +1,45 @@
 # Python
 __pycache__/
 *.py[cod]
-*$py.class
-*.so
-.Python
-env/
-venv/
-ENV/
-env.bak/
-venv.bak/
 *.egg-info/
-*.egg
-dist/
-build/
+.eggs/
+venv/
+.venv/
+env/
 
-# Django
+# Django (all under backend/)
 *.log
-*.pot
-*.pyc
-local_settings.py
-db.sqlite3
+logs/
 media/
 staticfiles/
-static/
+*.sqlite3
 
-# Environment variables
+# Node / React (all under frontend/)
+node_modules/
+frontend/dist/
+*.tsbuildinfo
+
+# Secrets & local config
 .env
 .env.local
-.env.production
+.env.*.local
 
-# IDE
-.vscode/
+# IDE / OS
 .idea/
+.vscode/
 *.swp
-*.swo
-*~
 .DS_Store
 
-# Database
-*.db
-*.sqlite3
+# Testing / coverage
+.coverage
+htmlcov/
+.pytest_cache/
 
 # Celery
 celerybeat-schedule
 celerybeat.pid
 
-# Redis
-*.rdb
-
-# Stripe
-stripe.log
-
-# Testing
-.coverage
-htmlcov/
-.pytest_cache/
-.tox/
-*.cover
-
-# Logs
-logs/
-*.log
-
-# Docker
-*.pid
-docker-compose.override.yml
-
-# Backup files
+# Extra backups
 *.bak
 *.backup
-
-# OS generated files
-Thumbs.db
-Desktop.ini
-
-# Secret keys
-*.key
-*.pem
-
-# Additional
-tree.txt
-.env
-celerybeat-schedule
-staticfiles
-logs
+sqlite3

@@ -1,0 +1,34 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+venv/
+.venv/
+env/
+
+# Django
+*.log
+logs/
+media/
+staticfiles/
+
+# Local databases (keep production data out of git)
+*.sqlite3
+local_dev.sqlite3
+db.sqlite3
+
+# Secrets & local config
+.env
+.env.local
+
+# IDE / OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+
+# Testing / coverage
+.coverage
+htmlcov/
+.pytest_cache/

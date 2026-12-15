@@ -1,0 +1,22 @@
+# Core framework (versions verified working with this project)
+Django==6.1.4
+djangorestframework==3.18.3
+djangorestframework-simplejwt==5.5.1
+
+# Project apps / API tooling
+django-cors-headers==4.9.0
+django-filter==26.2
+drf-yasg==1.21.18
+django-environ==0.14.0
+django-allauth==65.23.1
+django-extensions==4.1
+
+# Async tasks & cache
+celery==5.7.0
+redis==7.4.0
+
+# Database (PostgreSQL — the dev sqlite used for local demos needs nothing extra)
+psycopg2-binary==2.9.13
+
+# HTTP client (Lemon Squeezy API + NewsAPI fetching)
+requests==2.32.5

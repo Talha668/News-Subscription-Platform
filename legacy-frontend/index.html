@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NewsHub — Stay informed</title>
+<style>
+  :root {
+    --primary: #4f46e5;
+    --primary-dark: #4338ca;
+    --bg: #f8fafc;
+    --card: #ffffff;
+    --text: #0f172a;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+  }
+  /* ===== Header ===== */
+  header.site {
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 50;
+  }
+  .nav {
+    max-width: 1200px; margin: 0 auto; padding: 12px 20px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  }
+  .brand { font-size: clamp(1.2rem, 3vw, 1.5rem); font-weight: 800; color: var(--primary); text-decoration: none; }
+  .nav-links { display: flex; align-items: center; gap: clamp(8px, 2vw, 20px); flex-wrap: wrap; }
+  .nav-links a { color: var(--muted); text-decoration: none; font-weight: 500; padding: 6px 8px; border-radius: 8px; }
+  .nav-links a:hover, .nav-links a.active { color: var(--primary); background: #eef2ff; }
+  .btn {
+    display: inline-block; border: none; cursor: pointer; text-decoration: none; text-align: center;
+    background: var(--primary); color: #fff; padding: 10px 20px; border-radius: 10px; font-weight: 600;
+    font-size: 0.95rem; transition: background .15s;
+  }
+  .btn:hover { background: var(--primary-dark); }
+  .btn.secondary { background: #eef2ff; color: var(--primary); }
+  .btn.secondary:hover { background: #e0e7ff; }
+  .btn.danger { background: #fee2e2; color: #b91c1c; }
+  .btn:disabled { opacity: .6; cursor: not-allowed; }
+  /* ===== Layout ===== */
+  main { max-width: 1200px; margin: 0 auto; padding: clamp(16px, 4vw, 40px) 20px; }
+  .hero { text-align: center; padding: clamp(24px, 6vw, 64px) 0; }
+  .hero h1 { font-size: clamp(1.8rem, 6vw, 3.2rem); font-weight: 800; margin-bottom: 12px; }
+  .hero p { color: var(--muted); font-size: clamp(1rem, 2.5vw, 1.2rem); max-width: 640px; margin: 0 auto 24px; }
+  h2.section { font-size: clamp(1.3rem, 4vw, 1.8rem); margin: 32px 0 16px; }
+  .grid { display: grid; gap: 20px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    overflow: hidden; transition: box-shadow .15s, transform .15s; display: flex; flex-direction: column;
+  }
+  .card:hover { box-shadow: 0 8px 24px rgba(15,23,42,.08); transform: translateY(-2px); }
+  .card img { width: 100%; height: 180px; object-fit: cover; background: #eef2ff; }
+  .card .body { padding: 16px; flex: 1; display: flex; flex-direction: column; gap: 8px; }
+  .card h3 { font-size: 1.1rem; line-height: 1.35; }
+  .card h3 a { color: var(--text); text-decoration: none; }
+  .card h3 a:hover { color: var(--primary); }
+  .card p.excerpt { color: var(--muted); font-size: .92rem; flex: 1; }
+  .card .meta { display: flex; justify-content: space-between; align-items: center; font-size: .8rem; color: var(--muted); }
+  .badge { padding: 2px 10px; border-radius: 999px; font-weight: 700; font-size: .75rem; text-transform: uppercase; }
+  .badge.free { background: #dcfce7; color: #166534; }
+  .badge.premium { background: #fef9c3; color: #854d0e; }
+  .badge.pro { background: #ede9fe; color: #5b21b6; }
+  .topics { display: flex; flex-wrap: wrap; gap: 10px; }
+  .topics a {
+    background: var(--card); border: 1px solid var(--border); color: var(--text);
+    padding: 8px 18px; border-radius: 999px; text-decoration: none; font-size: .9rem; font-weight: 500;
+  }
+  .topics a:hover { border-color: var(--primary); color: var(--primary); }
+  .topics a span.count { color: var(--muted); font-weight: 400; }
+  /* ===== Forms / auth pages ===== */
+  .form-wrap { max-width: 440px; margin: 0 auto; background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: clamp(20px, 4vw, 32px); }
+  .form-wrap h1 { font-size: 1.5rem; margin-bottom: 6px; }
+  .form-wrap .sub { color: var(--muted); font-size: .92rem; margin-bottom: 20px; }
+  label { display: block; font-size: .85rem; font-weight: 600; margin: 14px 0 6px; }
+  input, textarea, select {
+    width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px;
+    font-size: 1rem; font-family: inherit; background: #fff; color: var(--text);
+  }
+  input:focus, textarea:focus, select:focus { outline: 2px solid #c7d2fe; border-color: var(--primary); }
+  .form-error { background: #fee2e2; color: #b91c1c; padding: 10px 14px; border-radius: 10px; margin-top: 14px; font-size: .9rem; display: none; }
+  .form-success { background: #dcfce7; color: #166534; padding: 10px 14px; border-radius: 10px; margin-top: 14px; font-size: .9rem; display: none; }
+  .form-foot { margin-top: 18px; font-size: .9rem; color: var(--muted); text-align: center; }
+  .form-foot a { color: var(--primary); text-decoration: none; font-weight: 600; }
+  /* ===== Article page ===== */
+  .article-page { max-width: 760px; margin: 0 auto; }
+  .article-page h1 { font-size: clamp(1.6rem, 5vw, 2.4rem); line-height: 1.25; margin: 10px 0; }
+  .article-page .byline { color: var(--muted); font-size: .9rem; margin-bottom: 24px; }
+  .article-body { font-size: 1.05rem; }
+  .article-body p { margin-bottom: 1.2em; }
+  .paywall {
+    position: relative; margin-top: 8px; padding: 28px; text-align: center;
+    background: linear-gradient(180deg, rgba(248,250,252,.2), var(--card) 40%);
+    border: 1px solid var(--border); border-radius: var(--radius);
+  }
+  .paywall h3 { margin-bottom: 8px; }
+  .paywall p { color: var(--muted); margin-bottom: 16px; }
+  .actions { display: flex; gap: 10px; margin-top: 24px; flex-wrap: wrap; }
+  /* ===== Pricing ===== */
+  .plans { display: grid; gap: 24px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+  .plan { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 28px; text-align: center; }
+  .plan.featured { border-color: var(--primary); box-shadow: 0 8px 24px rgba(79,70,229,.12); }
+  .plan .name { font-weight: 700; font-size: 1.2rem; }
+  .plan .price { font-size: clamp(1.8rem, 5vw, 2.4rem); font-weight: 800; margin: 10px 0; }
+  .plan .price small { font-size: .9rem; color: var(--muted); font-weight: 500; }
+  .plan ul { list-style: none; margin: 16px 0 20px; text-align: left; }
+  .plan ul li { padding: 6px 0 6px 24px; position: relative; color: var(--muted); font-size: .92rem; }
+  .plan ul li::before { content: "✓"; position: absolute; left: 0; color: #16a34a; font-weight: 700; }
+  /* ===== Dashboard ===== */
+  .dash-tabs { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+  .dash-tabs button {
+    border: 1px solid var(--border); background: var(--card); padding: 8px 18px; border-radius: 999px;
+    cursor: pointer; font-weight: 600; font-size: .9rem; color: var(--muted);
+  }
+  .dash-tabs button.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .dash-panel { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; }
+  .kv { display: grid; grid-template-columns: auto 1fr; gap: 8px 20px; }
+  .kv dt { color: var(--muted); font-weight: 600; }
+  .kv dd { word-break: break-word; }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: .92rem; min-width: 480px; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  th { color: var(--muted); font-weight: 600; }
+  /* ===== Utilities ===== */
+  .notice { padding: 14px 18px; border-radius: 10px; background: #eef2ff; color: var(--primary-dark); margin: 12px 0; }
+  .empty { text-align: center; color: var(--muted); padding: 40px 0; }
+  .spinner { border: 3px solid #e2e8f0; border-top-color: var(--primary); border-radius: 50%;
+    width: 32px; height: 32px; animation: spin .8s linear infinite; margin: 40px auto; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+    background: #10b981; color: #fff; padding: 12px 22px; border-radius: 10px; font-weight: 600;
+    display: none; z-index: 100; max-width: 90vw; text-align: center;
+  }
+  .toast.error { background: #ef4444; }
+  .search-bar { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+  .search-bar input { flex: 1; min-width: 220px; }
+  .search-bar select { width: auto; }
+  .pagination { display: flex; gap: 10px; justify-content: center; margin-top: 28px; }
+  footer.site { border-top: 1px solid var(--border); margin-top: 48px; padding: 24px 20px; text-align: center; color: var(--muted); font-size: .88rem; }
+  @media (max-width: 640px) {
+    .nav { flex-direction: column; align-items: flex-start; }
+    .kv { grid-template-columns: 1fr; }
+    .kv dt { margin-top: 8px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="site">
+  <nav class="nav">
+    <a href="#/" class="brand">📰 NewsHub</a>
+    <div class="nav-links" id="navLinks"></div>
+  </nav>
+</header>
+
+<main id="app"></main>
+
+<footer class="site">© 2026 NewsHub — built as the Phase 2 standalone frontend.</footer>
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+
+/* ============================================================
+ * CONFIG — set this to your Django API origin.
+ * If the frontend is served FROM the Django server, use '/api'.
+ * (A trailing slash is appended automatically if missing.)
+ * ============================================================ */
+const API_BASE = (window.API_BASE || 'http://localhost:8000/api').replace(/\/?$/, '/');
+
+/* ===================== auth store ===================== */
+const Auth = {
+  get accessToken() { return localStorage.getItem('access_token'); },
+  get refreshToken() { return localStorage.getItem('refresh_token'); },
+  get user() {
+    try { return JSON.parse(localStorage.getItem('user') || 'null'); }
+    catch { return null; }
+  },
+  save({ access, refresh, user }) {
+    if (access) localStorage.setItem('access_token', access);
+    if (refresh) localStorage.setItem('refresh_token', refresh);
+    if (user) localStorage.setItem('user', JSON.stringify(user));
+  },
+  setUser(user) { localStorage.setItem('user', JSON.stringify(user)); },
+  clear() {
+    ['access_token', 'refresh_token', 'user'].forEach(k => localStorage.removeItem(k));
+  },
+  isLoggedIn() { return !!this.accessToken; },
+};
+
+/* ===================== api helper ===================== */
+let refreshingPromise = null;
+
+async function apiFetch(path, options = {}) {
+  const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
+  if (Auth.accessToken) headers['Authorization'] = `Bearer ${Auth.accessToken}`;
+
+  let response = await fetch(`${API_BASE}${path}`, { ...options, headers });
+
+  // On an expired access token, try ONE refresh then replay the request
+  if (response.status === 401 && Auth.refreshToken && !options._retried) {
+    refreshingPromise = refreshingPromise || (async () => {
+      const r = await fetch(`${API_BASE}accounts/token/refresh/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refresh: Auth.refreshToken }),
+      });
+      if (!r.ok) { Auth.clear(); return null; }
+      const data = await r.json();
+      Auth.save({ access: data.access, refresh: data.refresh || Auth.refreshToken });
+      return data.access;
+    })();
+    const newToken = await refreshingPromise;
+    refreshingPromise = null;
+    if (newToken) {
+      return apiFetch(path, { ...options, _retried: true,
+        headers: { ...options.headers, Authorization: `Bearer ${newToken}` } });
+    }
+  }
+  return response;
+}
+
+const jsonOrThrow = async (response) => {
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const err = new Error(data.error || data.detail || `Request failed (${response.status})`);
+    err.status = response.status;
+    err.data = data;
+    throw err;
+  }
+  return data;
+};
+
+/* ===================== ui helpers ===================== */
+function escapeHtml(text) {
+  if (!text) return '';
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
+}
+
+function showToast(message, type = 'success') {
+  const toast = document.getElementById('toast');
+  toast.textContent = message;
+  toast.className = 'toast' + (type === 'error' ? ' error' : '');
+  toast.style.display = 'block';
+  setTimeout(() => { toast.style.display = 'none'; }, 3500);
+}
+
+function spinner() { return '<div class="spinner" role="status" aria-label="Loading"></div>'; }
+
+function tierBadge(tier) {
+  return `<span class="badge ${escapeHtml(tier || 'free')}">${escapeHtml(tier || 'free')}</span>`;
+}
+
+function formatDate(dateString) {
+  if (!dateString) return '';
+  return new Date(dateString).toLocaleDateString('en-US',
+    { year: 'numeric', month: 'short', day: 'numeric' });
+}
+
+function formatMoney(amount, currency = 'USD') {
+  const n = Number(amount);
+  return new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(n);
+}
+
+/* ===================== router ===================== */
+const routes = [
+  { pattern: /^#?\/?$/, view: homeView },
+  { pattern: /^#\/articles$/, view: articlesView },
+  { pattern: /^#\/article\/([\w-]+)$/, view: articleView },
+  { pattern: /^#\/login$/, view: loginView },
+  { pattern: /^#\/signup$/, view: signupView },
+  { pattern: /^#\/pricing$/, view: pricingView },
+  { pattern: /^#\/dashboard$/, view: dashboardView },
+  { pattern: /^#\/contact$/, view: contactView },
+  { pattern: /^#\/verify$/, view: verifyView },
+];
+
+async function router() {
+  const hash = location.hash || '#/';
+  const app = document.getElementById('app');
+  renderNav();
+  window.scrollTo(0, 0);
+
+  for (const route of routes) {
+    const match = hash.match(route.pattern);
+    if (match) {
+      try {
+        await route.view(app, ...match.slice(1));
+      } catch (err) {
+        app.innerHTML = `<div class="notice">Something went wrong: ${escapeHtml(err.message)}</div>`;
+      }
+      return;
+    }
+  }
+  app.innerHTML = `<div class="empty"><h2>404</h2><p>Page not found. <a href="#/">Go home</a></p></div>`;
+}
+
+function navigate(hash) { location.hash = hash; }
+
+/* ===================== navigation ===================== */
+function renderNav() {
+  const nav = document.getElementById('navLinks');
+  const current = location.hash || '#/';
+  const links = [
+    ['#/', 'Home'],
+    ['#/articles', 'Articles'],
+    ['#/pricing', 'Pricing'],
+    ['#/contact', 'Contact'],
+  ];
+  if (Auth.isLoggedIn()) {
+    links.push(['#/dashboard', 'Dashboard']);
+  }
+  nav.innerHTML = links.map(([href, label]) =>
+    `<a href="${href}" class="${current === href ? 'active' : ''}">${label}</a>`
+  ).join('') + (Auth.isLoggedIn()
+    ? `<button class="btn secondary" id="logoutBtn">Logout (${escapeHtml(Auth.user?.email || '')})</button>`
+    : `<a href="#/login" class="btn">Sign in</a>`);
+
+  const logoutBtn = document.getElementById('logoutBtn');
+  if (logoutBtn) {
+    logoutBtn.addEventListener('click', async () => {
+      try {
+        await apiFetch('accounts/logout/', { method: 'POST', body: JSON.stringify({ refresh: Auth.refreshToken }) });
+      } catch { /* logging out regardless */ }
+      Auth.clear();
+      showToast('Logged out');
+      navigate('#/');
+    });
+  }
+}
+
+/* ===================== shared card renderer ===================== */
+function articleCard(a) {
+  const img = a.featured_image
+    ? `<img src="${escapeHtml(a.featured_image)}" alt="" loading="lazy" onerror="this.style.display='none'">`
+    : '';
+  return `
+    <article class="card">
+      ${img}
+      <div class="body">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-size:.75rem;font-weight:700;color:var(--primary);text-transform:uppercase">
+            ${escapeHtml((a.category_names || [a.category_name])[0] || 'General')}
+          </span>
+          ${tierBadge(a.required_tier)}
+        </div>
+        <h3><a href="#/article/${encodeURIComponent(a.slug)}">${escapeHtml(a.title)}</a></h3>
+        <p class="excerpt">${escapeHtml(a.excerpt)}</p>
+        <div class="meta">
+          <span>${escapeHtml(a.author_name || 'Staff')} · ${formatDate(a.published_at)}</span>
+          <span>👁 ${a.view_count || 0}</span>
+        </div>
+      </div>
+    </article>`;
+}
+
+/* ===================== home ===================== */
+async function homeView(app) {
+  app.innerHTML = `
+    <section class="hero">
+      <h1>Stay ahead of the news cycle</h1>
+      <p>Hand-picked analysis on tech, business and policy. Free articles every week,
+         premium deep-dives for subscribers.</p>
+      <a href="#/pricing" class="btn">See plans</a>
+      <a href="#/articles" class="btn secondary">Browse articles</a>
+    </section>
+    <h2 class="section">Featured</h2>
+    <div class="grid" id="featured">${spinner()}</div>
+    <h2 class="section">Popular topics</h2>
+    <div class="topics" id="topics">${spinner()}</div>`;
+
+  try {
+    const res = await fetch(`${API_BASE}articles/popular/?limit=6`);
+    const articles = await res.json();
+    document.getElementById('featured').innerHTML =
+      articles.length ? articles.map(articleCard).join('')
+                      : '<p class="empty">No articles published yet — check back soon.</p>';
+  } catch (err) {
+    document.getElementById('featured').innerHTML = `<p class="empty">Could not load articles: ${escapeHtml(err.message)}</p>`;
+  }
+
+  try {
+    const res = await fetch(`${API_BASE}articles/api/categories/`);
+    const categories = await res.json();
+    document.getElementById('topics').innerHTML = categories.map(c =>
+      `<a href="#/articles?category=${encodeURIComponent(c.slug)}">${escapeHtml(c.name)} <span class="count">(${c.article_count})</span></a>`
+    ).join('') || '<p class="empty">No categories yet.</p>';
+  } catch {
+    document.getElementById('topics').innerHTML = '<p class="empty">Could not load categories.</p>';
+  }
+}
+
+/* ===================== articles list ===================== */
+async function articlesView(app) {
+  const params = new URLSearchParams((location.hash.match(/\?(.*)$/) || [])[1] || '');
+  const state = {
+    page: Number(params.get('page') || 1),
+    search: params.get('search') || '',
+    category: params.get('category') || '',
+    tier: params.get('tier') || '',
+    ordering: params.get('ordering') || '-published_at',
+  };
+
+  app.innerHTML = `
+    <h1 style="font-size:clamp(1.6rem,5vw,2.2rem);margin-bottom:16px">All articles</h1>
+    <div class="search-bar">
+      <input id="searchInput" type="search" placeholder="Search articles…" value="${escapeHtml(state.search)}">
+      <select id="categorySelect" aria-label="Category">
+        <option value="">All categories</option>
+      </select>
+      <select id="tierSelect" aria-label="Tier">
+        <option value="">All tiers</option>
+        <option value="free">Free</option>
+        <option value="premium">Premium</option>
+        <option value="pro">Pro</option>
+      </select>
+      <select id="orderSelect" aria-label="Sort">
+        <option value="-published_at">Newest</option>
+        <option value="-view_count">Most read</option>
+        <option value="published_at">Oldest</option>
+      </select>
+    </div>
+    <div class="grid" id="list">${spinner()}</div>
+    <div class="pagination" id="pager"></div>`;
+
+  // categories dropdown
+  try {
+    const res = await fetch(`${API_BASE}articles/api/categories/`);
+    const categories = await res.json();
+    const select = document.getElementById('categorySelect');
+    categories.forEach(c => {
+      const opt = document.createElement('option');
+      opt.value = c.slug;
+      opt.textContent = `${c.name} (${c.article_count})`;
+      select.appendChild(opt);
+    });
+    select.value = state.category;
+  } catch { /* dropdown stays empty */ }
+
+  document.getElementById('tierSelect').value = state.tier;
+  document.getElementById('orderSelect').value = state.ordering;
+
+  const buildHash = () => {
+    const p = new URLSearchParams();
+    if (state.search) p.set('search', state.search);
+    if (state.category) p.set('category', state.category);
+    if (state.tier) p.set('tier', state.tier);
+    if (state.ordering !== '-published_at') p.set('ordering', state.ordering);
+    if (state.page > 1) p.set('page', state.page);
+    const qs = p.toString();
+    return `#/articles${qs ? '?' + qs : ''}`;
+  };
+
+  const load = async () => {
+    document.getElementById('list').innerHTML = spinner();
+    const p = new URLSearchParams({
+      page: state.page,
+      ordering: state.ordering,
+    });
+    if (state.search) p.set('search', state.search);
+    if (state.category) p.set('category', state.category);
+    if (state.tier) p.set('tier', state.tier);
+    try {
+      const data = await jsonOrThrow(await apiFetch(`articles/articles/?${p}`));
+      document.getElementById('list').innerHTML =
+        data.results.length ? data.results.map(articleCard).join('') : '<p class="empty">No articles match your filters.</p>';
+
+      const pager = document.getElementById('pager');
+      pager.innerHTML = '';
+      if (data.previous) {
+        const prev = document.createElement('button');
+        prev.className = 'btn secondary'; prev.textContent = '← Previous';
+        prev.onclick = () => { state.page--; history.replaceState(null, '', buildHash()); load(); };
+        pager.appendChild(prev);
+      }
+      if (data.next) {
+        const next = document.createElement('button');
+        next.className = 'btn secondary'; next.textContent = 'Next →';
+        next.onclick = () => { state.page++; history.replaceState(null, '', buildHash()); load(); };
+        pager.appendChild(next);
+      }
+    } catch (err) {
+      document.getElementById('list').innerHTML = `<p class="empty">Failed to load: ${escapeHtml(err.message)}</p>`;
+    }
+  };
+
+  let debounce = null;
+  document.getElementById('searchInput').addEventListener('input', (e) => {
+    clearTimeout(debounce);
+    debounce = setTimeout(() => {
+      state.search = e.target.value; state.page = 1;
+      history.replaceState(null, '', buildHash()); load();
+    }, 350);
+  });
+  document.getElementById('categorySelect').addEventListener('change', (e) => {
+    state.category = e.target.value; state.page = 1;
+    history.replaceState(null, '', buildHash()); load();
+  });
+  document.getElementById('tierSelect').addEventListener('change', (e) => {
+    state.tier = e.target.value; state.page = 1;
+    history.replaceState(null, '', buildHash()); load();
+  });
+  document.getElementById('orderSelect').addEventListener('change', (e) => {
+    state.ordering = e.target.value; state.page = 1;
+    history.replaceState(null, '', buildHash()); load();
+  });
+
+  await load();
+}
+
+/* ===================== article detail ===================== */
+async function articleView(app, slug) {
+  app.innerHTML = spinner();
+  let article;
+  let locked = null;
+  try {
+    const res = await apiFetch(`articles/articles/${encodeURIComponent(slug)}/`);
+    if (res.status === 403) {
+      locked = await res.json();   // paywall response from the API
+    } else {
+      article = await jsonOrThrow(res);
+    }
+  } catch (err) {
+    app.innerHTML = `<div class="empty"><p>Article not found: ${escapeHtml(err.message)}</p>
+      <a href="#/articles">← Back to articles</a></div>`;
+    return;
+  }
+
+  if (locked) {
+    app.innerHTML = `
+      <div class="article-page">
+        ${tierBadge(locked.required_tier)}
+        <h1>${escapeHtml(locked.title)}</h1>
+        <div class="paywall">
+          <h3>🔒 This is a ${escapeHtml(locked.required_tier)} article</h3>
+          <p>Upgrade your plan to unlock this and every other ${escapeHtml(locked.required_tier)} article.</p>
+          <a href="#/pricing" class="btn">Upgrade now</a>
+        </div>
+      </div>`;
+    return;
+  }
+
+  const paragraphs = String(article.body || '')
+    .split(/\n{2,}|\r\n{2,}/)
+    .map(p => `<p>${escapeHtml(p)}</p>`)
+    .join('');
+
+  app.innerHTML = `
+    <div class="article-page">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        ${tierBadge(article.required_tier)}
+        <span class="badge free" id="previewNote" style="display:none"></span>
+      </div>
+      <h1>${escapeHtml(article.title)}</h1>
+      <div class="byline">
+        By ${escapeHtml(article.author?.name || article.author_name || article.author?.user || 'Staff')}
+        · ${formatDate(article.published_at)}
+        · 👁 ${article.view_count || 0} views
+      </div>
+      ${article.featured_image ? `<img src="${escapeHtml(article.featured_image)}" alt="" style="width:100%;max-height:380px;object-fit:cover;border-radius:12px" onerror="this.style.display='none'">` : ''}
+      <div class="article-body">${paragraphs}</div>
+      <div class="actions">
+        <button class="btn secondary" id="saveBtn">Save to reading list</button>
+        <button class="btn secondary" id="bookmarkBtn">Bookmark</button>
+        <a href="#/articles" class="btn" style="background:transparent;color:var(--primary)">← All articles</a>
+      </div>
+    </div>`;
+
+  if (article.remaining_free_articles !== undefined && Auth.isLoggedIn()) {
+    const note = document.getElementById('previewNote');
+    note.style.display = 'inline-block';
+    note.textContent = `Free preview · ${article.remaining_free_articles} left this month`;
+  }
+
+  document.getElementById('saveBtn').addEventListener('click', async (e) => {
+    if (!Auth.isLoggedIn()) return navigate('#/login');
+    e.target.disabled = true;
+    try {
+      await jsonOrThrow(await apiFetch(`articles/articles/${encodeURIComponent(slug)}/save/`, { method: 'POST' }));
+      showToast('Saved to your reading list');
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+    e.target.disabled = false;
+  });
+
+  document.getElementById('bookmarkBtn').addEventListener('click', async (e) => {
+    if (!Auth.isLoggedIn()) return navigate('#/login');
+    e.target.disabled = true;
+    try {
+      await jsonOrThrow(await apiFetch(`articles/articles/${encodeURIComponent(slug)}/bookmark/`,
+        { method: 'POST', body: JSON.stringify({ note: '' }) }));
+      showToast('Bookmarked');
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+    e.target.disabled = false;
+  });
+}
+
+/* ===================== login / signup ===================== */
+async function loginView(app) {
+  if (Auth.isLoggedIn()) return navigate('#/dashboard');
+  app.innerHTML = `
+    <div class="form-wrap">
+      <h1>Welcome back</h1>
+      <p class="sub">Sign in to read premium articles and manage your subscription.</p>
+      <form id="loginForm">
+        <label for="email">Email</label>
+        <input id="email" type="email" required autocomplete="email">
+        <label for="password">Password</label>
+        <input id="password" type="password" required autocomplete="current-password">
+        <div class="form-error" id="formError"></div>
+        <div style="margin-top:20px"><button class="btn" type="submit" style="width:100%">Sign in</button></div>
+      </form>
+      <p class="form-foot">No account yet? <a href="#/signup">Create one</a></p>
+    </div>`;
+
+  document.getElementById('loginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const errBox = document.getElementById('formError');
+    errBox.style.display = 'none';
+    try {
+      const data = await jsonOrThrow(await apiFetch('accounts/login/', {
+        method: 'POST',
+        body: JSON.stringify({
+          email: document.getElementById('email').value,
+          password: document.getElementById('password').value,
+        }),
+      }));
+      Auth.save(data);
+      showToast(`Welcome back, ${data.user.first_name || data.user.email}`);
+      navigate('#/dashboard');
+    } catch (err) {
+      errBox.textContent = err.message;
+      errBox.style.display = 'block';
+    }
+  });
+}
+
+async function signupView(app) {
+  if (Auth.isLoggedIn()) return navigate('#/dashboard');
+  app.innerHTML = `
+    <div class="form-wrap">
+      <h1>Create your account</h1>
+      <p class="sub">Free registration includes 3 premium previews per month.</p>
+      <form id="signupForm">
+        <label for="email">Email</label>
+        <input id="email" type="email" required autocomplete="email">
+        <label for="firstName">First name</label>
+        <input id="firstName" type="text" autocomplete="given-name">
+        <label for="lastName">Last name</label>
+        <input id="lastName" type="text" autocomplete="family-name">
+        <label for="password">Password</label>
+        <input id="password" type="password" required autocomplete="new-password" minlength="8">
+        <label for="password2">Confirm password</label>
+        <input id="password2" type="password" required autocomplete="new-password">
+        <div class="form-error" id="formError"></div>
+        <div style="margin-top:20px"><button class="btn" type="submit" style="width:100%">Create account</button></div>
+      </form>
+      <p class="form-foot">Already registered? <a href="#/login">Sign in</a></p>
+    </div>`;
+
+  document.getElementById('signupForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const errBox = document.getElementById('formError');
+    errBox.style.display = 'none';
+    const password = document.getElementById('password').value;
+    if (password !== document.getElementById('password2').value) {
+      errBox.textContent = "Passwords don't match";
+      errBox.style.display = 'block';
+      return;
+    }
+    try {
+      const data = await jsonOrThrow(await apiFetch('accounts/register/', {
+        method: 'POST',
+        body: JSON.stringify({
+          email: document.getElementById('email').value,
+          first_name: document.getElementById('firstName').value,
+          last_name: document.getElementById('lastName').value,
+          password,
+          password2: document.getElementById('password2').value,
+        }),
+      }));
+      Auth.save(data);
+      showToast('Account created! Check your email to verify your address.');
+      navigate('#/dashboard');
+    } catch (err) {
+      const detail = typeof err.data === 'object' && !err.data.error
+        ? Object.entries(err.data).map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(', ') : v}`).join(' · ')
+        : err.message;
+      errBox.textContent = detail;
+      errBox.style.display = 'block';
+    }
+  });
+}
+
+/* ===================== email verification (from email link) ===================== */
+async function verifyView(app) {
+  // The email link is <frontend>/#/verify?token=... - the query lives in
+  // the hash fragment, not location.search
+  const token = new URLSearchParams((location.hash.match(/\?(.*)$/) || [])[1] || '').get('token');
+  app.innerHTML = spinner();
+  try {
+    const data = await jsonOrThrow(await apiFetch('accounts/verify-email/', {
+      method: 'POST',
+      body: JSON.stringify({ token }),
+    }));
+    app.innerHTML = `
+      <div class="form-wrap" style="text-align:center">
+        <h1>✅ ${escapeHtml(data.message)}</h1>
+        <p class="sub">${escapeHtml(data.email || '')} is now verified.</p>
+        <a href="#/dashboard" class="btn">Go to dashboard</a>
+      </div>`;
+  } catch (err) {
+    app.innerHTML = `
+      <div class="form-wrap" style="text-align:center">
+        <h1>⚠️ Verification failed</h1>
+        <p class="sub">${escapeHtml(err.message)}</p>
+        <a href="#/dashboard" class="btn secondary">Go to dashboard</a>
+      </div>`;
+  }
+}
+
+/* ===================== pricing ===================== */
+async function pricingView(app) {
+  app.innerHTML = `${spinner()}`;
+  let plans;
+  try {
+    plans = await jsonOrThrow(await fetch(`${API_BASE}payments/plans/`));
+  } catch (err) {
+    app.innerHTML = `<p class="empty">Could not load plans: ${escapeHtml(err.message)}</p>`;
+    return;
+  }
+
+  let currentPlanId = null;
+  if (Auth.isLoggedIn()) {
+    try {
+      const data = await jsonOrThrow(await apiFetch('payments/current-subscription/'));
+      if (data.has_active_subscription) {
+        currentPlanId = data.subscription?.plan_details?.id ?? null;
+      }
+    } catch { /* ignore - treat as no subscription */ }
+  }
+
+  app.innerHTML = `
+    <section class="hero" style="padding-bottom:24px">
+      <h1>Simple, transparent pricing</h1>
+      <p>Start free. Upgrade whenever you want more.</p>
+    </section>
+    <div class="plans">
+      ${plans.map(p => {
+        const isCurrent = p.id === currentPlanId;
+        const isFree = Number(p.price) === 0;
+        return `
+        <div class="plan ${p.tier === 'pro' ? 'featured' : ''}">
+          <div class="name">${escapeHtml(p.name)}</div>
+          <div class="price">${formatMoney(p.price)}<small>/${escapeHtml(p.interval || 'month')}</small></div>
+          <p style="color:var(--muted);font-size:.9rem">${escapeHtml(p.description || '')}</p>
+          <ul>${(p.features || []).map(f => `<li>${escapeHtml(f)}</li>`).join('')}</ul>
+          ${isCurrent
+            ? `<button class="btn" disabled>Current plan</button>`
+            : isFree
+              ? `<a href="#/signup" class="btn secondary">Get started free</a>`
+              : `<button class="btn subscribe-btn" data-variant="${escapeHtml(p.lemon_squeezy_variant_id)}">Subscribe</button>`}
+        </div>`;
+      }).join('')}
+    </div>`;
+
+  document.querySelectorAll('.subscribe-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      if (!Auth.isLoggedIn()) {
+        showToast('Please sign in first to subscribe', 'error');
+        return navigate('#/login');
+      }
+      btn.disabled = true;
+      try {
+        const data = await jsonOrThrow(await apiFetch('payments/create-checkout/', {
+          method: 'POST',
+          body: JSON.stringify({ variant_id: btn.dataset.variant }),
+        }));
+        window.location.href = data.checkout_url;   // Lemon Squeezy checkout
+      } catch (err) {
+        showToast(err.message, 'error');
+        btn.disabled = false;
+      }
+    });
+  });
+}
+
+/* ===================== dashboard ===================== */
+async function dashboardView(app) {
+  if (!Auth.isLoggedIn()) return navigate('#/login');
+  const user = Auth.user || {};
+
+  app.innerHTML = `
+    <h1 style="font-size:clamp(1.5rem,4vw,2rem);margin-bottom:8px">Your dashboard</h1>
+    <p style="color:var(--muted)">${escapeHtml(user.email)} ·
+      <span class="badge ${user.is_email_verified ? 'free' : 'premium'}">
+        ${user.is_email_verified ? 'email verified' : 'email not verified'}
+      </span></p>
+    ${user.is_email_verified === false ? `
+      <div class="notice">Haven't received the email?
+        <button class="btn secondary" id="resendBtn" style="padding:4px 14px;margin-left:8px">Resend verification</button></div>` : ''}
+    <div class="dash-tabs" id="dashTabs">
+      <button data-tab="subscription" class="active">Subscription</button>
+      <button data-tab="reading">Reading list</button>
+      <button data-tab="bookmarks">Bookmarks</button>
+      <button data-tab="transactions">Payments</button>
+    </div>
+    <div id="dashPanel" class="dash-panel">${spinner()}</div>`;
+
+  const resendBtn = document.getElementById('resendBtn');
+  if (resendBtn) {
+    resendBtn.addEventListener('click', async () => {
+      resendBtn.disabled = true;
+      try {
+        const data = await jsonOrThrow(await apiFetch('accounts/resend-verification/', { method: 'POST' }));
+        showToast(data.message || 'Verification email sent');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+      resendBtn.disabled = false;
+    });
+  }
+
+  const panels = {
+    subscription: async () => {
+      const data = await jsonOrThrow(await apiFetch('payments/current-subscription/'));
+      if (!data.has_active_subscription) {
+        return `<h2 style="margin-bottom:8px">No active subscription</h2>
+          <p style="color:var(--muted)">You're on the free tier — 3 premium previews per month.</p>
+          <a href="#/pricing" class="btn" style="margin-top:12px">Upgrade</a>`;
+      }
+      const s = data.subscription;
+      const p = s.plan_details || {};
+      return `<h2 style="margin-bottom:12px">${escapeHtml(p.name)} plan</h2>
+        <dl class="kv">
+          <dt>Status</dt><dd>${tierBadge(s.status)}</dd>
+          <dt>Price</dt><dd>${formatMoney(p.price)} / ${escapeHtml(p.interval || 'month')}</dd>
+          <dt>Renews</dt><dd>${formatDate(s.current_period_end)}</dd>
+          <dt>Cancel at period end</dt><dd>${s.cancel_at_period_end ? 'Yes' : 'No'}</dd>
+        </dl>
+        <div class="actions">
+          ${s.cancel_at_period_end ? '' : `<button class="btn danger" id="cancelBtn">Cancel subscription</button>`}
+          <a href="#/pricing" class="btn secondary">Change plan</a>
+        </div>`;
+    },
+    reading: async () => {
+      const items = await jsonOrThrow(await apiFetch('articles/articles/reading_list/'));
+      if (!items.length) return '<p class="empty">Nothing saved yet. Save articles with the "Save" button.</p>';
+      return `<div class="grid">${items.map(i => articleCard(i.article)).join('')}</div>`;
+    },
+    bookmarks: async () => {
+      const items = await jsonOrThrow(await apiFetch('articles/articles/bookmarks/'));
+      if (!items.length) return '<p class="empty">No bookmarks yet.</p>';
+      return `<div class="grid">${items.map(i => articleCard(i.article)).join('')}</div>`;
+    },
+    transactions: async () => {
+      const txs = await jsonOrThrow(await apiFetch('payments/transactions/'));
+      if (!txs.length) return '<p class="empty">No payments yet.</p>';
+      return `<div class="table-wrap"><table>
+        <thead><tr><th>Date</th><th>Order</th><th>Amount</th><th>Status</th></tr></thead>
+        <tbody>${txs.map(t => `
+          <tr>
+            <td>${formatDate(t.created_at)}</td>
+            <td>#${escapeHtml(t.lemon_squeezy_order_id)}</td>
+            <td>${formatMoney(t.amount, t.currency)}</td>
+            <td>${tierBadge(t.status)}</td>
+          </tr>`).join('')}</tbody></table></div>`;
+    },
+  };
+
+  const panel = document.getElementById('dashPanel');
+  const loadPanel = async (tab) => {
+    panel.innerHTML = spinner();
+    try {
+      panel.innerHTML = await panels[tab]();
+      const cancelBtn = document.getElementById('cancelBtn');
+      if (cancelBtn) {
+        cancelBtn.addEventListener('click', async () => {
+          if (!confirm('Cancel your subscription? You keep access until the end of the billing period.')) return;
+          cancelBtn.disabled = true;
+          try {
+            const data = await jsonOrThrow(await apiFetch('payments/cancel-subscription/', { method: 'POST' }));
+            showToast(data.message || 'Subscription cancelled');
+            loadPanel('subscription');
+          } catch (err) {
+            showToast(err.message, 'error');
+            cancelBtn.disabled = false;
+          }
+        });
+      }
+    } catch (err) {
+      if (err.status === 401) { Auth.clear(); return navigate('#/login'); }
+      panel.innerHTML = `<p class="empty">${escapeHtml(err.message)}</p>`;
+    }
+  };
+
+  document.getElementById('dashTabs').addEventListener('click', (e) => {
+    const tab = e.target.dataset.tab;
+    if (!tab) return;
+    document.querySelectorAll('#dashTabs button').forEach(b => b.classList.toggle('active', b === e.target));
+    loadPanel(tab);
+  });
+
+  await loadPanel('subscription');
+}
+
+/* ===================== contact ===================== */
+async function contactView(app) {
+  app.innerHTML = `
+    <div class="form-wrap">
+      <h1>Contact us</h1>
+      <p class="sub">Questions about plans or your account? We usually reply within a day.</p>
+      <form id="contactForm">
+        <label for="name">Name</label>
+        <input id="name" type="text" required>
+        <label for="email">Email</label>
+        <input id="email" type="email" required>
+        <label for="message">Message</label>
+        <textarea id="message" rows="5" required></textarea>
+        <div class="form-error" id="formError"></div>
+        <div class="form-success" id="formSuccess"></div>
+        <div style="margin-top:20px"><button class="btn" type="submit" style="width:100%">Send message</button></div>
+      </form>
+    </div>`;
+
+  document.getElementById('contactForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const errBox = document.getElementById('formError');
+    const okBox = document.getElementById('formSuccess');
+    errBox.style.display = 'none'; okBox.style.display = 'none';
+    try {
+      const data = await jsonOrThrow(await fetch(`${API_BASE}contact/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: document.getElementById('name').value,
+          email: document.getElementById('email').value,
+          message: document.getElementById('message').value,
+        }),
+      }));
+      okBox.textContent = data.message || 'Message sent!';
+      okBox.style.display = 'block';
+      e.target.reset();
+    } catch (err) {
+      errBox.textContent = err.message;
+      errBox.style.display = 'block';
+    }
+  });
+}
+
+/* ===================== init ===================== */
+window.addEventListener('hashchange', router);
+document.addEventListener('DOMContentLoaded', router);
+router();
+</script>
+</body>
+</html>
