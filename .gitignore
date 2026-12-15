@@ -42,4 +42,11 @@ celerybeat.pid
 # Extra backups
 *.bak
 *.backup
-sqlite3
+sqlite3# Local-only refrence material - not part of the shipped product 
+legacy-frontend/
+docs/
+EOF
+
+# Local-only refrence material - not part of the shipped product 
+legacy-frontend/
+docs/
